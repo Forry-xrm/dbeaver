@@ -29,11 +29,16 @@ import org.jkiss.dbeaver.model.impl.jdbc.JDBCRemoteInstance;
 import org.jkiss.dbeaver.model.impl.sql.BasicSQLDialect;
 import org.jkiss.dbeaver.model.runtime.DBRProgressMonitor;
 import org.jkiss.dbeaver.model.struct.DBSEntity;
+import org.jkiss.dbeaver.model.struct.DBSEntityConstraintType;
+import org.jkiss.dbeaver.model.struct.DBSEntityAttribute;
 import org.jkiss.dbeaver.model.struct.DBSObject;
 import org.jkiss.dbeaver.model.struct.DBSObjectWithStructuralParent;
 import org.jkiss.dbeaver.model.struct.rdb.DBSCatalog;
 import org.jkiss.dbeaver.model.struct.rdb.DBSSchema;
 import org.jkiss.dbeaver.model.struct.rdb.DBSTable;
+import org.jkiss.dbeaver.model.struct.rdb.DBSTableColumn;
+import org.jkiss.dbeaver.model.struct.rdb.DBSTableIndex;
+import org.jkiss.dbeaver.model.struct.rdb.DBSTableIndexColumn;
 import org.jkiss.dbeaver.model.struct.rdb.DBSTablePartition;
 import org.jkiss.junit.DBeaverUnitTest;
 import org.jkiss.utils.Pair;
@@ -260,6 +265,41 @@ public class DBUtilsTest extends DBeaverUnitTest {
         Assertions.assertThrows(DBException.class, () -> DBUtils.getTypeModifiers("NUMBER(5, 10"));
         Assertions.assertThrows(DBException.class, () -> DBUtils.getTypeModifiers("(5, 10)"));
         Assertions.assertThrows(DBException.class, () -> DBUtils.getTypeModifiers("()"));
+    }
+
+    @Test
+    public void testGetBestTableIdentifierPrefersPrimaryIndex() throws DBException {
+        DBSTable table = Mockito.mock(DBSTable.class);
+        DBSTableColumn idColumn = Mockito.mock(DBSTableColumn.class);
+        Mockito.when(idColumn.getName()).thenReturn("id");
+        Mockito.when(idColumn.isRequired()).thenReturn(true);
+        DBSTableColumn uuidColumn = Mockito.mock(DBSTableColumn.class);
+        Mockito.when(uuidColumn.getName()).thenReturn("uuid");
+        Mockito.when(uuidColumn.isRequired()).thenReturn(true);
+
+        DBSTableIndex primaryIndex = Mockito.mock(DBSTableIndex.class);
+        Mockito.when(primaryIndex.getConstraintType()).thenReturn(DBSEntityConstraintType.INDEX);
+        Mockito.when(primaryIndex.isPrimary()).thenReturn(true);
+        Mockito.when(primaryIndex.isUnique()).thenReturn(true);
+        Mockito.doReturn(List.of(indexColumn(idColumn))).when(primaryIndex).getAttributeReferences(monitor);
+
+        DBSTableIndex uniqueIndex = Mockito.mock(DBSTableIndex.class);
+        Mockito.when(uniqueIndex.getConstraintType()).thenReturn(DBSEntityConstraintType.INDEX);
+        Mockito.when(uniqueIndex.isUnique()).thenReturn(true);
+        Mockito.doReturn(List.of(indexColumn(uuidColumn))).when(uniqueIndex).getAttributeReferences(monitor);
+
+        Mockito.doReturn(List.of(idColumn, uuidColumn)).when(table).getAttributes(monitor);
+        Mockito.doReturn(List.of(primaryIndex, uniqueIndex)).when(table).getIndexes(monitor);
+
+        List<? extends DBSEntityAttribute> identifier = DBUtils.getBestTableIdentifier(monitor, table);
+        Assertions.assertEquals(List.of(idColumn), identifier);
+    }
+
+    private static DBSTableIndexColumn indexColumn(DBSTableColumn column) throws DBException {
+        DBSTableIndexColumn indexColumn = Mockito.mock(DBSTableIndexColumn.class);
+        Mockito.when(indexColumn.getAttribute()).thenReturn(column);
+        Mockito.when(indexColumn.getTableColumn()).thenReturn(column);
+        return indexColumn;
     }
 
     @Test

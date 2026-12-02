@@ -1419,6 +1419,9 @@ public final class DBUtils {
             for (DBSEntityConstraint id : identifiers) {
                 if (id instanceof DBSEntityReferrer referrer && id.getConstraintType() == DBSEntityConstraintType.PRIMARY_KEY) {
                     return getEntityAttributes(monitor, referrer);
+                } else if (id instanceof DBSTableIndex tableIndex && tableIndex.isPrimary()) {
+                    // Primary index may report INDEX constraint type (e.g. MySQL)
+                    return getEntityAttributes(monitor, tableIndex);
                 } else if (id.getConstraintType().isUnique()) {
                     uniqueId = id;
                 } else if (id instanceof DBSTableIndex tableIndex && tableIndex.isUnique()) {

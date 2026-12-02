@@ -4301,8 +4301,13 @@ public class ResultSetViewer extends Viewer
             return;
         }
 
-        DBDRowIdentifier rowIdentifier = model.getDefaultRowIdentifier();
         DBDDataFilter dataFilter = getDataFilter();
+        if (dataFilter.hasOrdering()) {
+            // Already ordered, e.g. by the server-side ordering during the initial read
+            return;
+        }
+
+        DBDRowIdentifier rowIdentifier = model.getDefaultRowIdentifier();
 
         boolean applied = OrderingUtils.addOrderingOnClientSide(
             dataFilter,

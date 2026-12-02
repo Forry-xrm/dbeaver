@@ -199,7 +199,10 @@ public abstract class JDBCTable<DATASOURCE extends DBPDataSource, CONTAINER exte
         if (dataFilter != null && !dataFilter.hasOrdering()) {
             DBPPreferenceStore prefs = session.getDataSource().getContainer().getPreferenceStore();
             OrderingStrategy strategy = OrderingStrategy.get(prefs);
-            if (strategy == OrderingStrategy.SERVER_SIDE) {
+            // SMART: client-side sorting cannot change which rows the first segment contains
+            if (strategy == OrderingStrategy.SERVER_SIDE ||
+                (strategy == OrderingStrategy.SMART && hasLimits && firstRow == 0)
+            ) {
                 OrderingUtils.addOrderingOnServerSide(
                     monitor,
                     this,
