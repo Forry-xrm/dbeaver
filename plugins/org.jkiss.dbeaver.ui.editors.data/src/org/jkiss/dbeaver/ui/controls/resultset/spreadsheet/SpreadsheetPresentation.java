@@ -960,7 +960,7 @@ public class SpreadsheetPresentation extends AbstractPresentation
                         continue;
                     case quote:
                         if (ignoreQuotes) {
-                            cellValue.append(c);
+                            // Skip quotes so values copied with "Always quote values" are pasted without them
                             break;
                         }
                         if (inQuote) {
